@@ -51,7 +51,7 @@
     <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-pink-100 shadow-sm">
         <div class="max-w-4xl mx-auto px-4 sm:px-6">
             <div class="flex items-center justify-between h-16">
-                <!-- Brand Title (No photo, simple icon only) -->
+                <!-- Brand Title -->
                 <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('survey')">
                     <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500 to-orange-400 text-white flex items-center justify-center shadow-sm flex-shrink-0">
                         <i class="fa-solid fa-bolt text-sm"></i>
@@ -82,7 +82,7 @@
                 <div class="flex items-center gap-2 text-xs text-gray-600 font-semibold whitespace-nowrap">
                     <span id="progress-text">진행률 0 / 11 문항</span>
                     <span id="draft-status" class="text-[11px] text-orange-500 font-medium hidden sm:inline-flex items-center gap-1">
-                        <i class="fa-solid fa-cloud-check"></i> 자동 저장됨
+                        <i class="fa-solid fa-check"></i> 자동 저장됨
                     </span>
                 </div>
                 <div class="w-full max-w-md h-2 bg-pink-100 rounded-full overflow-hidden">
@@ -173,7 +173,7 @@
             <!-- Submit Area -->
             <div class="bg-white rounded-2xl p-6 sm:p-7 shadow-sm border border-pink-100 text-center space-y-4">
                 <p class="text-sm text-gray-600">
-                    모든 답변을 확인하셨나요? 제출하면 소유자 결과 페이지에 실시간으로 기록됩니다.
+                    모든 답변을 확인하셨나요? 제출하면 소유자 결과 페이지에 기록됩니다.
                 </p>
                 <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
                     <button type="button" onclick="confirmResetDraft()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold transition-colors">
@@ -216,7 +216,7 @@
                             <i class="fa-regular fa-copy mr-1.5"></i>내 결과 코드 복사하기
                         </button>
                         <button type="button" onclick="window.downloadLatestResultFile()" class="py-2.5 px-4 rounded-xl bg-white hover:bg-pink-100 border border-pink-200 text-pink-700 text-xs font-bold transition-colors">
-                            <i class="fa-solid fa-download mr-1.5"></i>파일로 저장
+                            <i class="fa-solid fa-file-lines mr-1.5"></i>TXT 파일 저장
                         </button>
                     </div>
                 </div>
@@ -276,11 +276,17 @@
                         <button onclick="window.openImportResponseModal()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-orange-400 hover:from-pink-600 hover:to-orange-500 text-white text-xs font-bold shadow-sm transition-all">
                             <i class="fa-solid fa-file-import mr-1.5"></i>친구 응답 불러오기
                         </button>
-                        <button onclick="exportData('json')" class="px-3.5 py-2 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-bold transition-colors">
-                            <i class="fa-solid fa-code mr-1.5"></i>JSON
+                        <button onclick="exportData('txt')" class="px-3.5 py-2 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-bold transition-colors">
+                            <i class="fa-solid fa-file-lines mr-1.5"></i>TXT 저장
+                        </button>
+                        <button onclick="window.copyAllResultsText()" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold transition-colors">
+                            <i class="fa-regular fa-copy mr-1.5"></i>텍스트 복사
                         </button>
                         <button onclick="exportData('csv')" class="px-3.5 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold transition-colors">
-                            <i class="fa-solid fa-file-csv mr-1.5"></i>CSV
+                            <i class="fa-solid fa-file-csv mr-1.5"></i>CSV(엑셀)
+                        </button>
+                        <button onclick="exportData('json')" class="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors" title="데이터 백업 및 재불러오기용">
+                            <i class="fa-solid fa-code mr-1.5"></i>JSON 백업
                         </button>
                         <button onclick="openChangePasswordModal()" class="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors">
                             <i class="fa-solid fa-key mr-1.5"></i>비번 변경
@@ -333,20 +339,7 @@
         // ==========================================
         // 0. OPTIONAL FIREBASE CONFIG (일반 사이트용)
         // ==========================================
-        // 별도 설정 없이 이 파일만 올려도 바로 동작합니다 (브라우저 저장 + 결과 코드 공유).
-        // 만약 친구들이 제출할 때 서버에 자동 실시간 집계되길 원하시면,
-        // 무료 Firebase 프로젝트 생성 후 아래 null 대신 본인의 firebaseConfig 객체를 붙여넣으세요.
         const USER_FIREBASE_CONFIG = null;
-        /* 예시:
-        const USER_FIREBASE_CONFIG = {
-            apiKey: "AIzaSy...",
-            authDomain: "your-project.firebaseapp.com",
-            projectId: "your-project",
-            storageBucket: "your-project.appspot.com",
-            messagingSenderId: "123456789",
-            appId: "1:123456789:web:abcdef"
-        };
-        */
 
         // ==========================================
         // 1. QUESTIONS & CONSTANTS
@@ -427,10 +420,8 @@
         // 3. STORAGE INIT (STANDALONE & OPTIONAL FIREBASE)
         // ==========================================
         async function initStorage() {
-            // 1) 로컬 저장소에서 임시 저장, 응답 목록, 비밀번호 복원
             loadLocalData();
 
-            // 2) 사용자가 Firebase 설정을 입력한 경우에만 클라우드 실시간 연동 활성화
             if (!USER_FIREBASE_CONFIG) {
                 updateStorageModeBadge(false);
                 return;
@@ -464,13 +455,11 @@
         }
 
         function loadLocalData() {
-            // 로컬 비밀번호
             try {
                 const savedPw = localStorage.getItem(LOCAL_ADMIN_PW_KEY);
                 if (savedPw) adminPassword = savedPw;
             } catch (e) {}
 
-            // 로컬 응답 목록
             try {
                 const rawResps = localStorage.getItem(LOCAL_RESPONSES_KEY);
                 if (rawResps) {
@@ -486,7 +475,6 @@
                 console.warn("로컬 응답 로드 실패:", e);
             }
 
-            // 로컬 임시 저장
             try {
                 const rawDraft = localStorage.getItem(LOCAL_DRAFT_KEY);
                 if (rawDraft) {
@@ -986,25 +974,32 @@
             return JSON.parse(trimmed);
         }
 
-        function copyTextFallback(text) {
+        async function copyTextToClipboard(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (e) {}
+            }
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.style.position = 'fixed';
             ta.style.opacity = '0';
             document.body.appendChild(ta);
             ta.select();
-            document.execCommand('copy');
+            const ok = document.execCommand('copy');
             document.body.removeChild(ta);
+            return ok;
         }
 
-        window.copyLatestResultCode = () => {
+        window.copyLatestResultCode = async () => {
             if (!lastSubmittedResponse) {
                 showToast("복사할 응답 데이터가 없습니다.", "error");
                 return;
             }
             try {
                 const code = encodeResponseCode(lastSubmittedResponse);
-                copyTextFallback(code);
+                await copyTextToClipboard(code);
                 showToast("결과 코드가 복사되었습니다! 카톡/디코에 붙여넣어 보내세요.", "success");
             } catch (e) {
                 console.error(e);
@@ -1017,9 +1012,11 @@
                 showToast("저장할 응답 데이터가 없습니다.", "error");
                 return;
             }
-            const blob = new Blob([JSON.stringify(lastSubmittedResponse, null, 2)], { type: 'application/json' });
-            triggerDownload(blob, `telepathy_${lastSubmittedResponse.myName}_${Date.now()}.json`);
-            showToast("내 응답 파일이 저장되었습니다.", "success");
+            // 모바일에서도 오류 없이 열리고 방장이 바로 불러올 수 있도록 .txt로 저장
+            const code = encodeResponseCode(lastSubmittedResponse);
+            const blob = new Blob([code], { type: 'text/plain;charset=utf-8;' });
+            triggerDownload(blob, `telepathy_${lastSubmittedResponse.myName}_${Date.now()}.txt`);
+            showToast("내 응답 코드가 TXT 파일로 저장되었습니다.", "success");
         };
 
         window.submitSurvey = async () => {
@@ -1199,15 +1196,15 @@
                 '친구 응답 불러오기',
                 `<div class="space-y-3">
                     <p class="text-xs text-gray-500 leading-relaxed">
-                        친구가 카톡/디코로 보내준 <span class="font-bold text-pink-600">TELEPATHY:... 결과 코드</span> 또는 JSON 내용을 아래에 붙여넣으세요.
+                        친구가 카톡/디코로 보내준 <span class="font-bold text-pink-600">TELEPATHY:... 결과 코드</span> 또는 백업 파일(.txt / .json)을 불러오세요.
                     </p>
                     <textarea id="import-code-input" rows="4" placeholder="여기에 결과 코드를 붙여넣으세요"
                         class="w-full rounded-xl border border-pink-200 px-3 py-2 text-xs font-mono text-gray-800 focus:outline-none focus:ring-2 focus:ring-pink-400 resize-y"></textarea>
                     <div class="flex items-center justify-between pt-1">
-                        <span class="text-[11px] text-gray-400">또는 JSON 파일 직접 선택</span>
+                        <span class="text-[11px] text-gray-400">또는 TXT / JSON 파일 직접 선택</span>
                         <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-bold transition-colors">
                             <i class="fa-solid fa-folder-open mr-1"></i>파일 열기
-                            <input type="file" accept=".json,application/json" class="hidden" onchange="window.handleImportFile(event)">
+                            <input type="file" accept=".txt,.json,text/plain,application/json" class="hidden" onchange="window.handleImportFile(event)">
                         </label>
                     </div>
                 </div>`,
@@ -1264,7 +1261,6 @@
                             createdAt: normalized.createdAt
                         });
                     } else {
-                        // 중복 ID 방지
                         if (!allResponses.some(r => r.id === normalized.id)) {
                             allResponses.unshift(normalized);
                         }
@@ -1435,7 +1431,6 @@
                     `;
                 }).join('');
             } else {
-                // Question-by-Question Comparison View (1~9)
                 const qSelector = `
                     <div class="flex flex-wrap gap-1.5 mb-4">
                         ${QUESTIONS.map(q => `
@@ -1508,16 +1503,75 @@
         }
 
         // ==========================================
-        // 8. EXPORT (JSON / CSV)
+        // 8. EXPORT (TXT / COPY / CSV / JSON)
         // ==========================================
+        function buildPlainTextReport() {
+            const lines = [];
+            lines.push('========================================');
+            lines.push('  범죄자모임의 개@쩌는 텔레파시 결과 요약');
+            lines.push(`  총 응답자: ${allResponses.length}명`);
+            lines.push('========================================\n');
+
+            allResponses.forEach((r, idx) => {
+                const timeStr = r.createdAt ? new Date(r.createdAt).toLocaleString('ko-KR') : '';
+                lines.push(`[${idx + 1}] 응답자: ${r.myName} (${timeStr})`);
+                lines.push('----------------------------------------');
+                QUESTIONS.forEach(q => {
+                    const ans = r.answers[q.id] || {};
+                    lines.push(`Q${q.id}. ${q.title}`);
+                    if (q.type === 'messages4') {
+                        [0, 1, 2, 3].forEach(fIdx => {
+                            const fName = r.friendNames?.[fIdx] || `친구 ${fIdx + 1}`;
+                            lines.push(`  - ${fName}에게: ${ans.messages?.[fIdx] || '-'}`);
+                        });
+                    } else {
+                        const myAns = Array.isArray(ans.myAnswer)
+                            ? (q.type === 'ranking'
+                                ? ans.myAnswer.map((v, i) => `${i + 1}위:${v}`).join(' > ')
+                                : ans.myAnswer.filter(Boolean).join(' / '))
+                            : (ans.myAnswer || '미작성');
+                        lines.push(`  ① 내 답변: ${myAns || '미작성'}`);
+                        lines.push(`  ② 난이도: ${DIFFICULTY_LABELS[ans.difficulty || 3]}${ans.difficultyComment ? ` (${ans.difficultyComment})` : ''}`);
+                        lines.push(`  ③ 4명 예측:`);
+                        [0, 1, 2, 3].forEach(fIdx => {
+                            const fName = r.friendNames?.[fIdx] || `친구 ${fIdx + 1}`;
+                            lines.push(`     · ${fName}: ${ans.predictions?.[fIdx] || '-'}`);
+                        });
+                    }
+                    lines.push('');
+                });
+                lines.push('\n');
+            });
+
+            return lines.join('\n');
+        }
+
+        window.copyAllResultsText = async () => {
+            if (!allResponses.length) {
+                showToast("복사할 응답 데이터가 없습니다.", "error");
+                return;
+            }
+            try {
+                const report = buildPlainTextReport();
+                await copyTextToClipboard(report);
+                showToast("전체 결과가 텍스트로 복사되었습니다! 메모장이나 카톡에 붙여넣어 보세요.", "success");
+            } catch (e) {
+                showToast("복사에 실패했습니다.", "error");
+            }
+        };
+
         window.exportData = (format) => {
             if (!allResponses.length) {
                 showToast("내보낼 응답 데이터가 없습니다.", "error");
                 return;
             }
-            if (format === 'json') {
-                const blob = new Blob([JSON.stringify(allResponses, null, 2)], { type: 'application/json' });
-                triggerDownload(blob, `telepathy_results_${Date.now()}.json`);
+            if (format === 'txt') {
+                const report = buildPlainTextReport();
+                const blob = new Blob(['\uFEFF' + report], { type: 'text/plain;charset=utf-8;' });
+                triggerDownload(blob, `telepathy_results_${Date.now()}.txt`);
+            } else if (format === 'json') {
+                const blob = new Blob([JSON.stringify(allResponses, null, 2)], { type: 'application/json;charset=utf-8;' });
+                triggerDownload(blob, `telepathy_backup_${Date.now()}.json`);
             } else if (format === 'csv') {
                 const headers = ['응답자', '제출시간'];
                 QUESTIONS.forEach(q => {
@@ -1559,10 +1613,14 @@
             const a = document.createElement('a');
             a.href = url;
             a.download = filename;
+            a.style.display = 'none';
             document.body.appendChild(a);
             a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            // 브라우저가 다운로드를 완료할 수 있도록 충분한 시간(10초) 후 임시 URL 해제
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 10000);
         }
 
         // ==========================================
